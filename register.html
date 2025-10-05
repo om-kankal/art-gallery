@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Artist Registration</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    form { max-width: 400px; margin: auto; }
+    input, textarea { width: 100%; padding: 10px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h2 style="text-align:center;">Artist Registration</h2>
+  <form id="artistForm">
+    <label for="name">Artist Name:</label><br>
+    <input type="text" id="name" name="name" required><br>
+
+    <label for="email">Email:</label><br>
+    <input type="email" id="email" name="email" required><br>
+
+    <label for="bio">Artist Bio:</label><br>
+    <textarea id="bio" name="bio" required></textarea><br>
+
+    <label for="password">Password:</label><br>
+    <input type="password" id="password" name="password" required><br>
+
+    <button type="button" onclick="registerArtist()">Register</button>
+  </form>
+
+  <script>
+    function registerArtist() {
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const bio = document.getElementById('bio').value;
+      const password = document.getElementById('password').value;
+
+      const artistData = {
+        name: name,
+        email: email,
+        bio: bio,
+        password: password
+      };
+
+      const blob = new Blob([JSON.stringify(artistData)], { type: 'text/plain' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${name}_profile.txt`;
+      link.click();
+
+      alert("Registration successful!");
+    }
+  </script>
+</body>
+</html>
+
+

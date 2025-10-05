@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Virtual Art Gallery</title>
+  <style>
+    body { 
+      margin: 0; 
+      font-family: Arial, sans-serif; 
+      background-color: #caf0f8; 
+      color: #03045e;
+    }
+    canvas { display: block; }
+    #header { text-align: center; padding: 20px; background-color: #90e0ef; color: #03045e; }
+    #buttons { text-align: center; margin: 20px; }
+    button { 
+      padding: 10px 20px; 
+      font-size: 16px; 
+      margin: 10px; 
+      cursor: pointer; 
+      background-color: #0081a7; 
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+    button:hover { background-color: #00b4d8; }
+    #galleryScene { width:100%; height:400px; margin-top: 20px; }
+    
+    /* Container for artworks */
+    #artworksContainer {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+      padding: 20px;
+      background-color: #cbf3f0;
+      margin-top: 20px;
+      text-align: center;
+    }
+    
+    .artwork { 
+      padding: 10px; 
+      border: 2px solid #0081a7; 
+      border-radius: 10px;
+      background-color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .artwork:hover { transform: scale(1.05); }
+    .artwork img { 
+      width: 100%; 
+      height: auto; 
+      object-fit: cover; 
+      border-radius: 10px; 
+    }
+    .artwork h3, .artwork p { color: #03045e; }
+    #registrationForm, #artworkForm { text-align: center; padding: 20px; }
+    input, textarea { padding: 10px; font-size: 14px; margin: 10px; width: 300px; border-radius: 5px; border: 1px solid #0081a7; }
+    #formContainer { display: none; }
+
+    /* Full-size Art Display */
+    #fullSizeArtContainer {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      display: flex;
+    }
+    #fullSizeArt {
+      width: 50%;
+      max-height: 80%;
+      border-radius: 10px;
+    }
+    #artDetails {
+      background-color: #ffffff;
+      color: #03045e;
+      padding: 20px;
+      border-radius: 10px;
+      margin-left: 20px;
+      display: inline-block;
+      width: 40%;
+      vertical-align: top;
+      overflow-y: scroll;
+      max-height: 80%;
+    }
+    #closeBtn {
+      background-color: #ff4d4d;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    #closeBtn:hover {
+      background-color: #ff1a1a;
+    }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <h1>Welcome to the Virtual Art Gallery</h1>
+  </div>
+
+  <div id="buttons">
+    <button onclick="showGallery()">View Gallery</button>
+    <button onclick="showRegistrationForm()">Register as Artist</button>
+    <button onclick="showLoginForm()">Login</button>
+    <button onclick="showArtworkForm()">Add Artwork</button>
+  </div>
+
+  <!-- Virtual Gallery 3D Section -->
+  <h2 style="text-align:center;">Virtual Gallery Walk</h2>
+  <div id="galleryScene"></div>
+
+  <!-- Artworks Container (Dynamically Filled) -->
+  <div id="artworksContainer"></div>
+
+  <!-- Artist Registration Form -->
+  <div id="registrationForm" style="display:none;">
+    <h2>Artist Registration</h2>
+    <form id="artistForm">
+      <input type="text" id="regName" placeholder="Artist Name" required><br><br>
+      <input type="email" id="regEmail" placeholder="Email" required><br><br>
+      <textarea id="regBio" placeholder="Artist Bio" required></textarea><br><br>
+      <input type="password" id="regPassword" placeholder="Password" required><br><br>
+      <button type="button" onclick="registerArtist()">Save Profile</button>
+    </form>
+  </div>
+
+  <!-- Artist Login Form -->
+  <div id="loginForm" style="display:none;">
+    <h2>Login as Artist</h2>
+    <form id="loginArtistForm">
+      <input type="email" id="loginEmail" placeholder="Email" required><br><br>
+      <input type="password" id="loginPassword" placeholder="Password" required><br><br>
+      <button type="button" onclick="loginArtist()">Login</button>
+    </form>
+  </div>
+
+  <!-- Artwork Upload Form -->
+  <div id="artworkForm" style="display:none;">
+    <h2>Upload Artwork</h2>
+    <form id="artworkUploadForm">
+      <input type="text" id="artTitle" placeholder="Artwork Title" required><br><br>
+      <input type="text" id="artistName" placeholder="Artist Name" required><br><br>
+      <input type="file" id="artImage" accept="image/*" required><br><br>
+      <textarea id="artDescription" placeholder="Artwork Description" required></textarea><br><br>
+      <button type="button" onclick="addArtwork()">Add Artwork</button>
+    </form>
+  </div>
+
+  <!-- Full Size Art Display -->
+  <div id="fullSizeArtContainer">
+    <div id="fullSizeArt">
+      <img src="" id="fullSizeImage" alt="Full size artwork">
+    </div>
+    <div id="artDetails">
+      <h3 id="artTitleDetail"></h3>
+      <p id="artArtistDetail"></p>
+      <p id="artDescriptionDetail"></p>
+      <button id="closeBtn" onclick="closeFullSizeView()">Close</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.130.1/build/three.min.js"></script>
+  <script>
+    // Initialize 3D Gallery using Three.js
+    var scene, camera, renderer;
+    var geometry, material, mesh;
+
+    function initGallery() {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      renderer = new THREE.WebGLRenderer();
+      renderer.setSize(window.innerWidth, window.innerHeight / 2);
+      document.getElementById('galleryScene').appendChild(renderer.domElement);
+
+      // Add multiple 3D structures (cubes)
+      for (let i = 0; i < 5; i++) {
+        geometry = new THREE.BoxGeometry(1, 1, 3);
+        material = new THREE.MeshBasicMaterial({ color: 0x0ffff00 });
+        mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(i * 3, 0, 0); // Spread out the cubes
+        scene.add(mesh);
+      }
+
+      camera.position.z = 10;
+
+      animateGallery();
+    }
+
+    function animateGallery() {
+      requestAnimationFrame(animateGallery);
+      scene.children.forEach(child => {
+        if (child instanceof THREE.Mesh) {
+          child.rotation.x += 0.01;
+          child.rotation.y += 0.01;
+        }
+      });
+      renderer.render(scene, camera);
+    }
+
+    // Show Registration Form
+    function showRegistrationForm() {
+      document.getElementById('registrationForm').style.display = 'block';
+      document.getElementById('artworksContainer').style.display = 'none';
+      document.getElementById('galleryScene').style.display = 'none';
+      document.getElementById('artworkForm').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'none';
+    }
+
+    // Show Login Form
+    function showLoginForm() {
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('registrationForm').style.display = 'none';
+      document.getElementById('artworksContainer').style.display = 'none';
+      document.getElementById('galleryScene').style.display = 'none';
+      document.getElementById('artworkForm').style.display = 'none';
+    }
+
+    // Show Gallery
+    function showGallery() {
+      document.getElementById('registrationForm').style.display = 'none';
+      document.getElementById('galleryScene').style.display = 'block';
+      document.getElementById('artworksContainer').style.display = 'block';
+      document.getElementById('artworkForm').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'none';
+      displayArtworks();
+    }
+
+    // Show Artwork Form
+    function showArtworkForm() {
+      document.getElementById('artworkForm').style.display = 'block';
+      document.getElementById('registrationForm').style.display = 'none';
+      document.getElementById('galleryScene').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('artworksContainer').style.display = 'none';
+    }
+
+    // Add Artwork Functionality
+    var artworks = [];
+
+    function displayArtworks() {
+      const galleryContainer = document.getElementById('artworksContainer');
+      galleryContainer.innerHTML = '';  // Clear previous artworks
+
+      artworks.forEach((artwork, index) => {
+        const artworkDiv = document.createElement('div');
+        artworkDiv.classList.add('artwork');
+        artworkDiv.innerHTML = `
+          <img src="${artwork.image}" alt="${artwork.title}">
+          <h3>${artwork.title}</h3>
+          <p>${artwork.artist}</p>
+        `;
+        artworkDiv.onclick = function () {
+          openFullSizeView(artwork);
+        };
+        galleryContainer.appendChild(artworkDiv);
+      });
+    }
+
+    function addArtwork() {
+      const title = document.getElementById('artTitle').value;
+      const artist = document.getElementById('artistName').value;
+      const image = document.getElementById('artImage').files[0];
+      const description = document.getElementById('artDescription').value;
+
+      if (title && artist && image && description) {
+        const artwork = {
+          title,
+          artist,
+          image: URL.createObjectURL(image),
+          description,
+        };
+        artworks.push(artwork);
+        alert('Artwork added successfully!');
+        displayArtworks();
+        showGallery();
+      } else {
+        alert('Please fill out all fields.');
+      }
+    }
+
+    // Open Full Size View of Artwork
+    function openFullSizeView(artwork) {
+      document.getElementById('fullSizeArtContainer').style.display = 'flex';
+      document.getElementById('fullSizeImage').src = artwork.image;
+      document.getElementById('artTitleDetail').innerText = artwork.title;
+      document.getElementById('artArtistDetail').innerText = `Artist: ${artwork.artist}`;
+      document.getElementById('artDescriptionDetail').innerText = artwork.description;
+    }
+
+    // Close Full Size View
+    function closeFullSizeView() {
+      document.getElementById('fullSizeArtContainer').style.display = 'none';
+    }
+
+    // Artist Registration
+    var registeredArtists = [];
+    var currentUser = null;
+
+    function registerArtist() {
+      const name = document.getElementById('regName').value;
+      const email = document.getElementById('regEmail').value;
+      const bio = document.getElementById('regBio').value;
+      const password = document.getElementById('regPassword').value;
+
+      if (name && email && bio && password) {
+        const newArtist = { name, email, bio, password };
+        registeredArtists.push(newArtist);
+        alert('Artist registered successfully!');
+        showGallery();
+      } else {
+        alert('Please fill out all fields.');
+      }
+    }
+
+    // Artist Login
+    function loginArtist() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+
+      const artist = registeredArtists.find(a => a.email === email && a.password === password);
+      if (artist) {
+        currentUser = artist;
+        alert('Login successful!');
+        showGallery();
+      } else {
+        alert('Invalid login credentials.');
+      }
+    }
+
+    initGallery(); // Initialize 3D Scene on page load
+  </script>
+</body>
+</html>
+
+
+
